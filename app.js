@@ -425,9 +425,13 @@ filterButtons.forEach(button => {
     });
 });
 
-/* ==========================================
+
+
+  /* ==========================================
    LÓGICA DE LA TERMINAL INTERACTIVA
    ========================================== */
+
+const AI_URL = 'https://portafolio-ia-backend.vercel.app/api/chat';
 
 const terminalInput = document.getElementById('terminalInput');
 const terminalOutput = document.getElementById('terminalOutput');
@@ -435,7 +439,7 @@ const terminalOutput = document.getElementById('terminalOutput');
 if (terminalInput && terminalOutput) {
     // Comandos disponibles y sus respuestas
     const commands = {
-        'help': 'Comandos disponibles: <span class="cmd-highlight">about</span>, <span class="cmd-highlight">skills</span>, <span class="cmd-highlight">proyectos</span>, <span class="cmd-highlight">contacto</span>, <span class="cmd-highlight">clear</span>',
+        'help': 'Comandos disponibles: <span class="cmd-highlight">about</span>, <span class="cmd-highlight">skills</span>, <span class="cmd-highlight">proyectos</span>, <span class="cmd-highlight">contacto</span>, <span class="cmd-highlight">clear</span>. O escribe cualquier pregunta y te responde la IA 🤖',
         'about': 'Joel Santiago Carreño Vargas | Desarrollador Web enfocado en HTML, CSS, JavaScript, Python y MySQL.',
         'skills': 'Habilidades principales: HTML5 (95%), CSS3 (90%), JavaScript (85%), Python (80%), MySQL (80%), Git & GitHub (85%).',
         'proyectos': 'Proyectos destacados: Al Fogolar (Web Full-Stack), Eventos Premier S.A.S. (Base de Datos MySQL) y Para Mi Reina Hermosa.',
@@ -443,39 +447,61 @@ if (terminalInput && terminalOutput) {
         'whoami': 'Eres un visitante genial explorando el portafolio de Joel. 🚀'
     };
 
-    terminalInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            const inputVal = terminalInput.value.trim().toLowerCase();
-            
-            if (inputVal === '') return;
+    terminalInput.addEventListener('keydown', async (e) => {
+        if (e.key !== 'Enter') return;
 
-            // Crear línea con el comando ingresado
-            const userLine = document.createElement('p');
-            userLine.className = 'line';
-            userLine.innerHTML = `<span class="prompt">joel@dev:~$</span> ${inputVal}`;
-            terminalOutput.appendChild(userLine);
+        const textoOriginal = terminalInput.value.trim();
+        const inputVal = textoOriginal.toLowerCase();
 
-            // Procesar comando
-            if (inputVal === 'clear') {
-                terminalOutput.innerHTML = '';
-            } else if (commands[inputVal]) {
-                const responseLine = document.createElement('p');
-                responseLine.className = 'response';
-                responseLine.innerHTML = commands[inputVal];
-                terminalOutput.appendChild(responseLine);
-            } else {
-                const errorLine = document.createElement('p');
-                errorLine.style.color = '#ff5555';
-                errorLine.innerHTML = `Comando no reconocido: '${inputVal}'. Escribe <span class="cmd-highlight">'help'</span> para ver opciones.`;
-                terminalOutput.appendChild(errorLine);
-            }
+        if (inputVal === '') return;
 
-            // Limpiar input y hacer autoscroll hacia abajo
-            terminalInput.value = '';
+        // Limpiar el input de una vez
+        terminalInput.value = '';
+
+        // Mostrar el comando que escribió el usuario (con textContent por seguridad)
+        const userLine = document.createElement('p');
+        userLine.className = 'line';
+        const prompt = document.createElement('span');
+        prompt.className = 'prompt';
+        prompt.textContent = 'joel@dev:~$';
+        userLine.appendChild(prompt);
+        userLine.appendChild(document.createTextNode(' ' + textoOriginal));
+        terminalOutput.appendChild(userLine);
+
+        // Procesar comando
+        if (inputVal === 'clear') {
+            terminalOutput.innerHTML = '';
+        } else if (commands[inputVal]) {
+            const responseLine = document.createElement('p');
+            responseLine.className = 'response';
+            responseLine.innerHTML = commands[inputVal];
+            terminalOutput.appendChild(responseLine);
+        } else {
+            // No es un comando: se lo mandamos a la IA
+            const pensando = document.createElement('p');
+            pensando.className = 'response';
+            pensando.textContent = '🤖 pensando...';
+            terminalOutput.appendChild(pensando);
             terminalOutput.scrollTop = terminalOutput.scrollHeight;
+
+            try {
+                const r = await fetch(AI_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mensaje: textoOriginal })
+                });
+                const data = await r.json();
+                pensando.textContent = data.respuesta || 'Algo salió mal, intenta de nuevo.';
+            } catch (err) {
+                pensando.textContent = '❌ No pude conectar con la IA.';
+                console.error(err);
+            }
         }
+
+        terminalOutput.scrollTop = terminalOutput.scrollHeight;
     });
 }
+           
 
 /* ==========================================
    LÓGICA DE SELECCIÓN DIRECTA DE TEMAS
