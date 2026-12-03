@@ -318,7 +318,7 @@ if (menuToggle && navMenu) {
 
 const observerOptions = {
     root: null,
-    threshold: 0.15 // Se activa cuando el 15% del elemento es visible
+    threshold: 0 // Se activa cuando el 15% del elemento es visible
 };
 
 const observer = new IntersectionObserver((entries, observer) => {
